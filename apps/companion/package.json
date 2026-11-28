@@ -1,0 +1,30 @@
+{
+  "name": "@omp-mobile/companion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "bin": {
+    "omp-mobile-companion": "src/cli.ts"
+  },
+  "scripts": {
+    "serve": "bun src/cli.ts serve",
+    "pair": "bun src/cli.ts pair",
+    "status": "bun src/cli.ts status",
+    "tailscale-serve": "bun src/cli.ts tailscale-serve",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@omp-mobile/contracts": "workspace:*",
+    "@omp-mobile/terminal": "workspace:*",
+    "qrcode-terminal": "^0.12.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.14",
+    "@types/qrcode-terminal": "^0.12.2",
+    "typescript": "~6.0.3"
+  }
+}

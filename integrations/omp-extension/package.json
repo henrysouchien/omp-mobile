@@ -1,0 +1,21 @@
+{
+  "name": "@omp-mobile/omp-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OMP bridge extension: exposes the live OMP session to the OMP Mobile companion over a Unix socket (NDJSON IPC).",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "bun build src/index.ts --target bun --outfile dist/omp-mobile-bridge.js",
+    "test": "bun run build && bun test",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@omp-mobile/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.14",
+    "typescript": "~6.0.3"
+  }
+}

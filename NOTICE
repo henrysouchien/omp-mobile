@@ -1,0 +1,40 @@
+OMP Mobile
+Copyright (c) 2026 OMP Mobile contributors
+Licensed under the MIT License (see LICENSE).
+
+This repository includes or adapts the following third-party work.
+
+1. xterm.js and its addons, vendored unmodified in apps/ios/src/terminal/vendor/ and inlined by
+   scripts/ios-vendor-xterm.mjs into apps/ios/src/terminal/xterm-html.ts.
+
+   @xterm/xterm
+     Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+     Copyright (c) 2014-2016, SourceLair Private Company (https://www.sourcelair.com)
+     Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
+     MIT License: apps/ios/src/terminal/vendor/LICENSE-xterm
+
+   @xterm/addon-fit
+     Copyright (c) 2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+     MIT License: apps/ios/src/terminal/vendor/LICENSE-addon-fit
+
+   @xterm/addon-unicode-graphemes
+     Copyright (c) 2023, The xterm.js authors (https://github.com/xtermjs/xterm.js)
+     MIT License: apps/ios/src/terminal/vendor/LICENSE-addon-unicode-graphemes
+
+2. T3 Code (https://github.com/pingdotgg/t3code)
+     Copyright (c) 2026 T3 Tools Inc.
+     MIT License
+
+   Adapted from it:
+     apps/ios/plugins/withIosSceneLifecycle.cjs   the iOS scene life cycle config plugin
+     packages/native-ui/src/theme.ts              colour, spacing and type tokens of its stock theme
+     apps/ios/src/terminal/terminalTheme.ts       its terminal colour palettes
+
+3. OMP, oh-my-pi (https://github.com/can1357/oh-my-pi), MIT License.
+
+   No OMP code is included. The bridge in integrations/omp-extension is loaded by OMP as an extension and uses the
+   API OMP hands to extensions; integrations/omp-extension/dev/ and several comments describe OMP's behaviour and
+   name its source files.
+
+The JavaScript packages this project depends on are not included in this repository. They are listed, with exact
+versions, in bun.lock, and each carries its own license.

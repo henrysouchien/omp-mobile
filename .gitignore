@@ -1,0 +1,34 @@
+.DS_Store
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+*.local
+
+# JavaScript / Expo build output
+node_modules/
+.expo/
+dist/
+build/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Expo prebuild (CNG) output and native build state for the iOS app
+apps/ios/.expo/
+apps/ios/ios/
+ios/build/
+Pods/
+
+# Local Xcode state
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Scratch/spike output that may be copied into the repo
+tmp/
+/tmp/
+
+# Raw simulator/screen recordings; evidence clips are committed as re-encoded .mp4
+*.mov
