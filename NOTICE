@@ -23,12 +23,18 @@ This repository includes or adapts the following third-party work.
 
 2. T3 Code (https://github.com/pingdotgg/t3code)
      Copyright (c) 2026 T3 Tools Inc.
-     MIT License
+     MIT License: LICENSES/T3-CODE
 
-   Adapted from it:
+   The iPhone app's interface is built to match T3 Code's mobile app. Its theme is T3 Code's stock theme, and its
+   components and rules (conversation rows, composer, question and approval cards, code blocks, the diff and file
+   views, file-link recognition, Markdown typography) are modelled on T3 Code's and in places ported from them;
+   the source comments name the T3 Code component each follows. This is throughout apps/ios/src and
+   packages/native-ui/src. Taken most directly:
      apps/ios/plugins/withIosSceneLifecycle.cjs   the iOS scene life cycle config plugin
      packages/native-ui/src/theme.ts              colour, spacing and type tokens of its stock theme
      apps/ios/src/terminal/terminalTheme.ts       its terminal colour palettes
+
+   T3 Code and T3 Tools Inc. are not affiliated with this project and do not endorse it.
 
 3. OMP, oh-my-pi (https://github.com/can1357/oh-my-pi), MIT License.
 

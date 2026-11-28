@@ -224,6 +224,17 @@ file and `~/.omp-mobile`.
 Issues and pull requests are welcome. For anything larger than a fix, open an issue first so the approach can be
 agreed before you write it. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Acknowledgements
+
+- **[T3 Code](https://github.com/pingdotgg/t3code)** (MIT, T3 Tools Inc.). The app's interface is built to match
+  T3 Code's mobile app: the theme is T3 Code's, and the conversation rows, composer, cards and code, diff and file
+  views are modelled on its components and in places ported from them. Its design is the reason this app looks
+  the way it does. T3 Code is not affiliated with this project.
+- **[xterm.js](https://github.com/xtermjs/xterm.js)** (MIT) draws the terminal.
+- **[OMP, oh-my-pi](https://github.com/can1357/oh-my-pi)** (MIT) is the agent this is a client for.
+
+Details and license texts: [NOTICE](NOTICE).
+
 ## License
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the third-party code included here.
