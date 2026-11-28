@@ -1,17 +1,43 @@
 # OMP Mobile: install
 
-How to run the companion on your Mac and use OMP (`omp`) from the iPhone app. Everything is built from this
-repository; there is no packaged installer yet. State lives in `$OMP_MOBILE_HOME` (default `~/.omp-mobile`).
+How to run the companion on your Mac and use OMP (`omp`) from the iPhone app. The Mac side installs with Homebrew
+or runs from a checkout; the iPhone app is built from this repository. State lives in `$OMP_MOBILE_HOME` (default
+`~/.omp-mobile`).
 
 **Before you start, know what you are installing:** a paired phone can type in a shell on your Mac and read files
 under your home directory. Read [What the phone may read](#what-the-phone-may-read) and
 [SECURITY.md](../SECURITY.md).
 
-## 0. Prerequisites and source
+## 0. Prerequisites, and the two ways to get `ompm`
 
-On the Mac: macOS, [Bun](https://bun.sh) 1.3.5 or newer, tmux 3.2 or newer, and OMP 19.0 or newer as `omp` on your
-`PATH`. To build the app: Xcode, CocoaPods and an Apple developer team. For a physical phone:
-[Tailscale](https://tailscale.com) on the Mac and the phone, signed in to the same tailnet.
+On the Mac: macOS and OMP 19.0 or newer as `omp` on your `PATH`. For a physical phone:
+[Tailscale](https://tailscale.com) on the Mac and the phone, signed in to the same tailnet. To build the app: a
+checkout of this repository, [Bun](https://bun.sh) 1.3.5 or newer, Xcode, CocoaPods and an Apple developer team.
+
+### With Homebrew
+
+```sh
+brew install henrysouchien/omp-mobile/omp-mobile   # installs `ompm` and, as a dependency, tmux
+ompm version                                       # omp-mobile-companion <version>+<commit>
+```
+
+`ompm` is one file that holds the companion and the bridge. It needs no Bun and no checkout. Where the sections
+below differ for it, they say so:
+
+| Section | With the Homebrew `ompm` |
+| --- | --- |
+| 1 | `ompm install-extension` writes the bridge it carries. There is nothing to build. |
+| 2 | `ompm install-service` takes no `--sha`: the LaunchAgent runs `ompm serve` itself, through Homebrew's stable link (`/opt/homebrew/bin/ompm` on Apple Silicon). |
+| 6 | Upgrade, go back and remove with `brew`: see [Homebrew: upgrade, go back, remove](#homebrew-upgrade-go-back-remove). |
+
+The binaries are not notarized. Homebrew does not quarantine what it downloads, so they run; a copy downloaded
+with a browser from the releases page is refused by macOS until you clear the attribute
+(`xattr -d com.apple.quarantine <file>`). The Intel binary is built with each release but has not been run by the
+maintainers.
+
+### From a checkout
+
+Also needs Bun 1.3.5 or newer and tmux 3.2 or newer.
 
 ```sh
 git clone https://github.com/henrysouchien/omp-mobile.git
@@ -20,15 +46,15 @@ bun install
 alias ompm='bun apps/companion/src/cli.ts'   # used below; `ompm help` lists every command, `ompm <command> --help` one
 ```
 
-All commands below run from the repository root. `revoke`, `install-service`, `uninstall-service` and
-`install-extension` ask before changing anything; `--yes` skips the question.
+Commands below that name a file in the repository run from its root. `revoke`, `install-service`,
+`uninstall-service` and `install-extension` ask before changing anything; `--yes` skips the question.
 
 ## 1. Install the OMP bridge
 
-The bridge is an OMP extension. Build it and copy it into OMP's extensions directory:
+The bridge is an OMP extension. From a checkout, build it first; then copy it into OMP's extensions directory:
 
 ```sh
-bun run --cwd integrations/omp-extension build
+bun run --cwd integrations/omp-extension build   # from a checkout only
 ompm install-extension          # asks before copying; --yes to skip the prompt
 ```
 
@@ -65,11 +91,12 @@ ompm serve                      # http://127.0.0.1:47831, loopback only
 Or as a LaunchAgent that starts at login and restarts if it exits:
 
 ```sh
-ompm install-service --sha "$(git rev-parse HEAD)"   # builds that commit, writes the LaunchAgent, starts it (asks first)
+ompm install-service                                 # Homebrew: runs `ompm serve` (asks first)
+ompm install-service --sha "$(git rev-parse HEAD)"   # checkout: builds that commit, writes the LaunchAgent, starts it
 ompm uninstall-service                               # stops it and deletes the plist (asks first)
 ```
 
-The service runs a release built from a commit, never your working tree. The build exports the commit from git's
+From a checkout, the service runs a release built from a commit, never your working tree. The build exports the commit from git's
 objects into a scratch directory, installs dependencies from that commit's lockfile, bundles the companion into
 `$OMP_MOBILE_HOME/companion/releases/<sha>/companion.js` and deletes the scratch directory. The LaunchAgent
 (`~/Library/LaunchAgents/dev.omp.mobile.companion.plist`) runs `<bun> <that bundle> serve` with
@@ -100,6 +127,8 @@ companion (the app asks first). An OMP registers with the companion whose `OMP_M
 ## 3. Build the app and pair the phone
 
 ### Simulator
+
+Building the app needs a checkout of this repository with `bun install` done.
 
 ```sh
 scripts/ios-build.sh <simulator-udid> Release     # builds, installs and launches; `xcrun simctl list devices` shows UDIDs
@@ -290,6 +319,27 @@ the file it just installed, with its state; restart each one once it is idle.
 To see which bridge an OMP runs: `companion.log` shows `host.connected` with `bridgeVersion`
 `0.1.0+<first 8 hex digits of the SHA-256 of the file that OMP loaded>`. Compare with the installed file:
 `shasum -a 256 ~/.omp/agent/extensions/omp-mobile-bridge.js | cut -c1-8`.
+
+### Homebrew: upgrade, go back, remove
+
+There has been one release so far, so upgrading from one release to the next has not been exercised yet. The steps
+follow from how the pieces work:
+
+1. Update the app on the phone first, as in Upgrading step 3.
+2. `brew upgrade omp-mobile`, then `ompm version`.
+3. `ompm install-extension --yes` writes the new binary's bridge; OMPs started afterwards load it.
+4. `launchctl kickstart -k gui/$(id -u)/dev.omp.mobile.companion` restarts the service on the new binary. The
+   LaunchAgent points at Homebrew's stable link, so it does not need installing again.
+
+To go back, install the formula of the earlier release from the tap's history, then repeat steps 3 and 4:
+
+```sh
+cd "$(brew --repository henrysouchien/omp-mobile)" && git log --oneline -- Formula/omp-mobile.rb
+git checkout <commit of the earlier formula> && brew reinstall omp-mobile
+```
+
+To remove: do "Removing OMP Mobile" below, then `brew uninstall omp-mobile` and
+`brew untap henrysouchien/omp-mobile`. Homebrew leaves tmux installed.
 
 ### Removing OMP Mobile
 

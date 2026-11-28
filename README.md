@@ -6,20 +6,18 @@ prompts, answer its questions and open a real terminal on your Mac. Everything s
 > **Unofficial.** OMP is [oh-my-pi](https://github.com/can1357/oh-my-pi). This is a community client for it and is
 > not affiliated with or endorsed by its authors.
 
-**Status: early, and built from source.** There is no App Store or TestFlight build and no packaged installer yet.
-You build the iPhone app with Xcode and run the Mac side from a checkout. Read [Limitations](#limitations) first.
+**Status: early.** The Mac side installs with Homebrew. The iPhone app has no App Store or TestFlight build yet:
+you build it with Xcode from this repository. Read [Limitations](#limitations) first.
 
 ```sh
-git clone https://github.com/henrysouchien/omp-mobile.git && cd omp-mobile
-bun install
-bun run --cwd integrations/omp-extension build
-alias ompm='bun apps/companion/src/cli.ts'
+brew install henrysouchien/omp-mobile/omp-mobile   # the companion, as `ompm`; brings tmux
 ompm install-extension    # the bridge, loaded by every new OMP process
-ompm serve                # the companion, on 127.0.0.1 only
+ompm install-service      # the companion, on 127.0.0.1 only, started at login
 ompm pair --qr            # a one-time code for the phone
 ```
 
-The full path, including the phone build and Tailscale, is in [docs/INSTALL.md](docs/INSTALL.md).
+The full path, including the phone build, Tailscale and running everything from source instead, is in
+[docs/INSTALL.md](docs/INSTALL.md).
 
 ## Why
 
@@ -102,8 +100,8 @@ How to report a vulnerability, and the model in more detail: [SECURITY.md](SECUR
 
 | On | You need |
 | --- | --- |
-| The Mac | macOS, [Bun](https://bun.sh) 1.3.5 or newer, tmux 3.2 or newer, and OMP 19.0 or newer as `omp` on your `PATH` |
-| To build the app | Xcode, CocoaPods, and an Apple developer team (a free personal team works; its builds expire after 7 days) |
+| The Mac | macOS, [Homebrew](https://brew.sh), and OMP 19.0 or newer as `omp` on your `PATH`. From source instead of Homebrew: [Bun](https://bun.sh) 1.3.5 or newer and tmux 3.2 or newer. |
+| To build the app | A checkout of this repository, Bun, Xcode, CocoaPods, and an Apple developer team (a free personal team works; its builds expire after 7 days) |
 | The iPhone | iOS, with Developer Mode enabled for a build from Xcode |
 | Between them | [Tailscale](https://tailscale.com) on both, in the same tailnet, with MagicDNS and HTTPS certificates enabled. The iOS simulator on the same Mac needs none of this. |
 
@@ -112,12 +110,13 @@ OMP compatibility: 19.0 is the oldest release supported. The test suite in this 
 
 ## Quick start
 
-1. **Get the source and build the bridge.** The commands at the top of this page, through `ompm install-extension`.
+1. **Install the companion and the bridge.** The commands at the top of this page, through `ompm install-extension`.
    OMP loads the bridge into every OMP process started *after* that; restart the ones already running.
-2. **Start the companion.** `ompm serve` in the foreground, or `ompm install-service --sha "$(git rev-parse HEAD)"`
-   to run it as a LaunchAgent that starts at login.
-3. **Build the app onto your phone.** `scripts/ios-device.sh <APPLE_TEAM_ID>` with the phone connected and
-   unlocked. For the simulator: `scripts/ios-build.sh <simulator-udid> Release`.
+2. **Start the companion.** `ompm install-service` runs it as a LaunchAgent that starts at login; `ompm serve` runs
+   it in the foreground.
+3. **Build the app onto your phone.** From a checkout of this repository, after `bun install`:
+   `scripts/ios-device.sh <APPLE_TEAM_ID>` with the phone connected and unlocked. For the simulator:
+   `scripts/ios-build.sh <simulator-udid> Release`.
 4. **Publish the companion to your tailnet.** `ompm tailscale-serve` prints the `https://…ts.net` URL, or tells you
    which Tailscale setting to enable.
 5. **Pair.** `ompm pair --base-url https://<mac>.<tailnet>.ts.net --qr`, then scan the QR code with the iPhone
@@ -128,13 +127,15 @@ Each step, with what can go wrong, is in [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Commands
 
-`ompm` is `bun apps/companion/src/cli.ts`. `ompm help` lists everything; `ompm <command> --help` describes one.
+`ompm` is the binary Homebrew installs, or `bun apps/companion/src/cli.ts` from a checkout. `ompm help` lists
+everything; `ompm <command> --help` describes one.
 
 | Command | What it does |
 | --- | --- |
 | `ompm serve [--port 47831]` | Run the companion (loopback only). |
-| `ompm install-service --sha <commit>` / `uninstall-service` | Build that commit and run it as a LaunchAgent, or remove it. Asks first. |
-| `ompm install-extension [--target PATH]` | Copy the built bridge into OMP's extensions directory, then list running OMPs still on an older bridge. Asks first. |
+| `ompm install-service` / `uninstall-service` | Run the companion as a LaunchAgent, or remove it. From a checkout it takes `--sha <commit>` and builds that commit. Asks first. |
+| `ompm install-extension [--target PATH]` | Put the bridge into OMP's extensions directory, then list running OMPs still on another bridge. Asks first. |
+| `ompm version` | Print the companion's version and the commit it was built from. |
 | `ompm pair [--base-url URL] [--qr]` | Print a one-time pairing code and link. |
 | `ompm tailscale-serve` | Publish the companion on your tailnet with Tailscale Serve and print its URL. |
 | `ompm devices` / `ompm revoke <deviceId>` | List paired phones; cut one off. |
@@ -163,8 +164,8 @@ OMP's bridge.
 
 ## Limitations
 
-- **No packaged install.** No TestFlight build, no Homebrew formula, no compiled binary. You need Xcode and an Apple
-  developer team to put the app on a phone.
+- **The iPhone app is built from source.** No App Store or TestFlight build. You need Xcode and an Apple developer
+  team to put the app on a phone.
 - **iPhone and macOS only.** No Android app, no iPad layout, and the service installer is launchd-only.
 - **No push notifications.** The app shows what needs input when you open it; it cannot wake you.
 - **Tool approvals stay in the terminal.** The phone shows that OMP is waiting but cannot approve or deny a tool
