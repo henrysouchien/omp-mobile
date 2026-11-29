@@ -3,6 +3,19 @@
 This repository starts as a source snapshot of a project that was developed privately, so there is no public
 history before its first commit. Changes are listed here from that commit on, newest first.
 
+## 0.1.1
+
+- **Bridge:** loads in OMP 19.3. The 0.1.0 bridge does not: OMP 19.3 refuses any extension that imports the
+  `@oh-my-pi/pi-tui` subpaths it removed, and prints `Failed to load extension …/omp-mobile-bridge.js` at start;
+  sessions started that way never appear on the phone. After upgrading the companion, run `ompm install-extension`
+  and restart the OMP sessions. A question asked through the bridge shows as OMP's generic tool card in the
+  terminal on every OMP version; answering it is unchanged.
+- **App:** the last line of a long reply is no longer dropped at some text sizes; "Show full message" no longer
+  splits a word across two lines; in the terminal, Select All in the edit menu no longer leaves a selection that
+  turns the next key into a delete, and text copied there carries no invisible character; the key row's last key
+  and its Paste button are no longer under the row's edge fade; screen-reader labels for the Settings rows and for
+  very long session titles.
+
 ## 0.1.0
 
 Initial public source, and the first release of the Mac companion: one binary per architecture with the bridge

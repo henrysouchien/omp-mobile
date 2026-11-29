@@ -533,13 +533,36 @@ const bridgeScript = `
       endLiteralEdit();
       syncInput();
     }, true);
-    // The native Paste menu may move the caret. Never disturb a keyboard replacement's
-    // selected word in selectionchange; only repair the caret after an actual terminal touch.
+    // The native Paste menu may move the caret; a terminal touch puts it back at the end.
     container.addEventListener("touchend", function () {
       if (composing || document.activeElement !== field) return;
       var end = field.value.length;
       if (field.selectionStart !== end || field.selectionEnd !== end) field.setSelectionRange(end, end);
     }, true);
+    // A selection in the field means nothing to the user, who sees only the shell's line, yet the next key would
+    // replace it: after the edit menu's Select All, Ctrl+u would reach the shell as one Delete. So a selection is
+    // collapsed to the end as soon as it appears. selectionchange is dispatched in a task of its own, and the
+    // keyboard's corrections and suggestions select the text they replace and replace it within one task, so
+    // their selection is gone when it runs. Marked text being composed is the keyboard's and is left alone.
+    document.addEventListener("selectionchange", function () {
+      if (composing || document.activeElement !== field || field.selectionStart === field.selectionEnd) return;
+      var end = field.value.length;
+      field.setSelectionRange(end, end);
+    });
+    // Copy and Cut of a selection in the textarea (the edit menu's, in the moment before it collapses) copy its
+    // text without the invisible prefix and leave the field and the shell's line alone. WebKit never copies from
+    // a password field, so the private field keeps that refusal; a hardware Cmd+C with no selection in the field
+    // stays xterm's, which copies the terminal's selection.
+    function copyFieldText(e) {
+      var ta = term.textarea;
+      if (e.target !== ta || ta.selectionStart === ta.selectionEnd) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      var text = ta.value.slice(ta.selectionStart, ta.selectionEnd).replace(/\\u200b/g, "");
+      if (e.clipboardData) e.clipboardData.setData("text/plain", text);
+    }
+    container.addEventListener("copy", copyFieldText, true);
+    container.addEventListener("cut", copyFieldText, true);
     var IME_KEYS = { Backspace: "\\x7f", Enter: "\\r", Tab: "\\t", Escape: "\\x1b" };
     term.attachCustomKeyEventHandler(function (e) {
       if (e.type === "keypress") return false;

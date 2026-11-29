@@ -32,6 +32,7 @@ import {
   outcomeNeedsReading,
   refusedSendText,
   sessionRecapText,
+  spokenTitle,
   subagentRun,
   unsupportedMessage,
   UPDATE_BRIDGE_TEXT,
@@ -604,4 +605,23 @@ test("persisting a tool result enriches the same call without resetting child di
   expect(isPersistedTranscriptAppend([pending], [{ ...completed, call: { ...completed.call, toolCallId: "another-call" } }])).toBe(false);
   expect(isPersistedTranscriptAppend([pending], [{ ...completed, call: { ...completed.call, args: { command: "ls" } } }])).toBe(false);
   expect(isPersistedTranscriptAppend([reply], [{ ...reply, markdown: "A rewritten branch." }])).toBe(false);
+});
+
+test("spokenTitle keeps short titles and caps long ones for the screen reader", () => {
+  expect(spokenTitle("Fix the login flow")).toBe("Fix the login flow");
+  const exact = "a".repeat(120);
+  expect(spokenTitle(exact)).toBe(exact);
+
+  const long = "word ".repeat(1000).trim();
+  const spoken = spokenTitle(long);
+  expect(spoken.endsWith("word…")).toBe(true);
+  expect(spoken.length).toBeLessThanOrEqual(121);
+  expect(long.startsWith(spoken.slice(0, -1))).toBe(true);
+
+  // A word that would straddle the limit is dropped whole, not cut.
+  expect(spokenTitle(`${"x".repeat(115)} abcdefghij`)).toBe(`${"x".repeat(115)}…`);
+  // Ending exactly on a word keeps that word.
+  expect(spokenTitle(`${"x".repeat(120)} more`)).toBe(`${"x".repeat(120)}…`);
+
+  expect(spokenTitle("y".repeat(4900))).toBe(`${"y".repeat(120)}…`);
 });

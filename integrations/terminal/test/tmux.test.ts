@@ -1,11 +1,17 @@
 import { rmSync } from "node:fs";
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { TerminalSummary } from "@omp-mobile/contracts";
 import { TerminalError, TmuxAdapter } from "../src";
 import { EarlyOutputBuffer } from "../src/tmux";
 
 // Private server: never the user's default tmux server.
 const socketName = `ompm-test-${process.pid}`;
+
+// Every test here waits on tmux, a separate process. The full check runs seven suites at once, some starting a
+// real OMP, and in one such run a tmux client had not attached after five seconds (whether it would have is not
+// known; the same test passes alone). The waits stay polled and bounded; the bounds leave room for a loaded machine.
+const PROCESS_WAIT_MS = 15_000;
+setDefaultTimeout(30_000);
 
 /** Every tmux argv any adapter in this suite spawned (run() and attach clients alike), checked by the option guard. */
 const invocations: string[][] = [];
@@ -78,7 +84,7 @@ afterAll(async () => {
 
 // Real tmux/PTY integration: output and window sizes come from another process with no completion event to await,
 // so the condition is polled (short interval, bounded) instead of sleeping a guessed duration.
-async function waitFor(check: () => boolean | Promise<boolean>, what: string, timeoutMs = 5000): Promise<void> {
+async function waitFor(check: () => boolean | Promise<boolean>, what: string, timeoutMs = PROCESS_WAIT_MS): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await check()) return;
@@ -222,8 +228,20 @@ describe("TmuxAdapter", () => {
         env: { ...process.env, TMUX: undefined, TERM: "xterm-256color" },
         terminal: { cols, rows: rows + 1 },
       });
-      await waitFor(async () => (await tmux.get(terminalId))?.attachedClients === 1, "desktop client");
-      await waitFor(async () => (await windowSize(terminalId)) === `${cols}x${rows}`, "desktop-sized window");
+      // A client that exited will never attach: say so at once, with its exit code. Either way a client that did
+      // not get as far as the test is not left running.
+      const attached = async (check: () => Promise<boolean>) => {
+        if (desktop.exitCode !== null) throw new Error(`the desktop tmux client exited with ${desktop.exitCode}`);
+        return check();
+      };
+      try {
+        await waitFor(() => attached(async () => (await tmux.get(terminalId))?.attachedClients === 1), "desktop client");
+        await waitFor(() => attached(async () => (await windowSize(terminalId)) === `${cols}x${rows}`), "desktop-sized window");
+      } catch (cause) {
+        desktop.kill();
+        await desktop.exited;
+        throw cause;
+      }
       return {
         async close() {
           desktop.kill();

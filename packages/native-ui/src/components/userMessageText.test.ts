@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { userMessageChunks, userMessagePreview } from "./userMessageText";
+import { userMessageChunkDisplay, userMessageChunks, userMessagePreview } from "./userMessageText";
 
 describe("userMessagePreview", () => {
   test("keeps empty and short markdown unchanged", () => {
@@ -26,7 +26,7 @@ describe("userMessagePreview", () => {
 });
 
 describe("userMessageChunks", () => {
-  test("uses hard character and raw line limits without losing any whitespace", () => {
+  test("keeps the character and raw line limits without losing any whitespace", () => {
     const inputs = [
       "", "short", "x".repeat(1200), "x".repeat(1201), "x".repeat(100_000),
       " \t\r\n".repeat(20_000), "\n".repeat(1000), Array(25).fill("line").join("\n"),
@@ -48,9 +48,28 @@ describe("userMessageChunks", () => {
     }
   });
 
-  test("retains exact character and line chunk boundaries", () => {
+  test("retains exact character and line chunk boundaries where there is nowhere better to cut", () => {
     expect(userMessageChunks("x".repeat(1200) + "y")).toEqual(["x".repeat(1200), "y"]);
     expect(userMessageChunks("\n".repeat(24))).toEqual(["\n".repeat(23), "\n"]);
     expect(userMessageChunks("")).toEqual([]);
+  });
+
+  test("never ends a slice inside a word when the text has spaces or line breaks", () => {
+    const prose = "the observe loopback path ".repeat(400);
+    const lines = Array.from({ length: 300 }, (_, i) => `line ${i} of the pasted log output`).join("\n");
+    for (const text of [prose, lines]) {
+      const chunks = userMessageChunks(text);
+      expect(chunks.join("")).toBe(text);
+      for (const chunk of chunks.slice(0, -1)) expect(/\s$/.test(chunk)).toBe(true);
+    }
+  });
+
+  test("a slice is shown without the one line break, and the spaces, it ends with", () => {
+    expect(userMessageChunkDisplay("first\nsecond\n")).toBe("first\nsecond");
+    expect(userMessageChunkDisplay("first\r\n")).toBe("first");
+    expect(userMessageChunkDisplay("blank line kept\n\n")).toBe("blank line kept\n");
+    expect(userMessageChunkDisplay("ends with a space ")).toBe("ends with a space");
+    expect(userMessageChunkDisplay("space then break \n")).toBe("space then break");
+    expect(userMessageChunkDisplay("  indented line")).toBe("  indented line");
   });
 });

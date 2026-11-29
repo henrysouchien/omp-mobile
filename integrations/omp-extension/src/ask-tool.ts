@@ -68,18 +68,7 @@ export interface AskToolResult {
   details: AskToolDetails;
 }
 
-/** `toolRenderers.ask` from `@oh-my-pi/pi-tui/tools` (packages/tui/src/tools/ask.ts:285). */
-export interface AskRenderer {
-  renderCall(args: unknown, options: unknown, theme: unknown): unknown;
-  renderResult(result: unknown, options: unknown, theme: unknown, args?: unknown): unknown;
-}
-
 export interface AskOverrideOptions {
-  /**
-   * The TUI's built-in ask renderer; defaults to the one the host OMP serves as `@oh-my-pi/pi-tui/tools` (OMP ≤ 19.1).
-   * Without one the override registers no render hooks.
-   */
-  renderer?: AskRenderer;
   logger?: HostLogger;
 }
 
@@ -97,39 +86,6 @@ export class ToolAbortError extends Error {
     this.name = "ToolAbortError";
   }
 }
-
-// Dynamic imports because static cannot work: `@oh-my-pi/pi-tui` is not a dependency of this package — only the host
-// OMP serves it (compiled binaries map package-export subpaths for extensions, legacy-pi-compat.ts). `.catch` on each
-// import also keeps `bun build` from failing on the unresolvable specifier (it stays a runtime import).
-const [tuiTools, tuiRender]: unknown[] = await Promise.all([
-  // @ts-expect-error -- resolved by the host OMP at runtime; not installed in this workspace.
-  import("@oh-my-pi/pi-tui/tools").catch(() => undefined),
-  // @ts-expect-error -- resolved by the host OMP at runtime; not installed in this workspace.
-  import("@oh-my-pi/pi-tui/render").catch(() => undefined),
-]);
-/**
- * OMP's built-in ask renderer, where the host exports one (OMP ≤ 19.1). OMP 19.2 rewrote pi-tui and exports neither
- * surface: the override then registers no render hooks and OMP draws its generic tool card for `ask` calls (a
- * same-named extension tool without hooks never gets the built-in's presenter, transcript.tsx `#presentCard`). The
- * dialog the user answers is the native tool's either way, so the phone lane does not depend on this.
- */
-const hostRenderer = ((): AskRenderer | undefined => {
-  const ask = isRecord(tuiTools) && isRecord(tuiTools.toolRenderers) ? tuiTools.toolRenderers.ask : undefined;
-  const markFramed = isRecord(tuiRender) ? tuiRender.markFramedBlockComponent : undefined;
-  if (!isRecord(ask) || typeof ask.renderCall !== "function" || typeof ask.renderResult !== "function") return undefined;
-  if (typeof markFramed !== "function") return undefined;
-  const builtIn = ask as unknown as AskRenderer;
-  return {
-    renderCall: (args, options, theme) => builtIn.renderCall(args, options, theme),
-    // The TUI lays out an extension tool's unframed result (the ask renderer's plain error/cancel line) padded and
-    // state-tinted, a built-in's flush (tool-execution.ts:1066-1068 vs :1146): marking it framed keeps the terminal
-    // identical to the native ask.
-    renderResult: (result, options, theme, args) => {
-      const component = builtIn.renderResult(result, options, theme, args);
-      return isRecord(component) ? markFramed(component) : component;
-    },
-  };
-})();
 
 /** `sanitizeCarriageReturns` (@oh-my-pi/pi-tui/render/render-utils.ts:35). */
 function sanitizeCarriageReturns(text: string): string {
@@ -353,7 +309,7 @@ function sessionGaps(session: unknown): string[] {
 
 /**
  * Ask-lane self-check of a main session: every OMP surface the override relies on, named as the bridge reads it;
- * empty when all are present. The host's ask renderer is not one of them (see `hostRenderer`).
+ * empty when all are present.
  */
 export function probeAskSurfaces(api: unknown, session: unknown): string[] {
   const record = isRecord(api) ? api : {};
@@ -378,7 +334,6 @@ interface PendingAsk {
 }
 
 export function createAskOverride(api: unknown, events: AskOverrideEvents, options: AskOverrideOptions = {}): AskOverride {
-  const renderer = options.renderer ?? hostRenderer;
   const { native, missing } = readNativeAsk(api);
   if (!native) throw new Error(`ask override unavailable: ${missing.join(", ")} missing`);
   // Structural view of OMP's injected namespace (omp-api.ts); each member is checked before use.
@@ -488,14 +443,11 @@ export function createAskOverride(api: unknown, events: AskOverrideEvents, optio
     // Inactive until `activate` claims a main session with UI: extension factories rebind in subagents, which must
     // not gain an `ask` they lacked (ask.ts:576-578).
     defaultInactive: true,
+    // No render hooks: OMP draws its generic tool card for an `ask` call made through the override. OMP's own ask
+    // renderer is not reachable from an extension: OMP 19.2 stopped exporting it, and OMP 19.3 refuses to load an
+    // extension that imports the module it came from, even behind a `catch`. The dialog the user answers is the
+    // native tool's either way.
     execute,
-    ...(renderer
-      ? {
-          renderCall: (args: unknown, renderOptions: unknown, theme: unknown) => renderer.renderCall(args, renderOptions, theme),
-          renderResult: (result: unknown, renderOptions: unknown, theme: unknown, args?: unknown) =>
-            renderer.renderResult(result, renderOptions, theme, args),
-        }
-      : {}),
   };
 
   return {

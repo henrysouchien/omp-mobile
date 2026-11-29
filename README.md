@@ -19,6 +19,15 @@ ompm pair --qr            # a one-time code for the phone
 The full path, including the phone build, Tailscale and running everything from source instead, is in
 [docs/INSTALL.md](docs/INSTALL.md).
 
+<p>
+  <img src="docs/images/home.png" alt="Home: live OMP sessions grouped by project, one marked Needs input, and the Mac's terminals" width="24%">
+  <img src="docs/images/conversation-tools.png" alt="A conversation: tool calls, a subagent row and the assistant's summary" width="24%">
+  <img src="docs/images/question.png" alt="OMP asking a question, with the choices and a Submit answer button" width="24%">
+  <img src="docs/images/terminal.png" alt="A terminal on the Mac with the extra key row above the keyboard" width="24%">
+</p>
+
+The screens above show sessions made for the pictures, with a stand-in model.
+
 ## Why
 
 **The problem.** An OMP run can take minutes or hours and then stop on a question. If you have left your desk, your
@@ -105,7 +114,7 @@ How to report a vulnerability, and the model in more detail: [SECURITY.md](SECUR
 | The iPhone | iOS, with Developer Mode enabled for a build from Xcode |
 | Between them | [Tailscale](https://tailscale.com) on both, in the same tailnet, with MagicDNS and HTTPS certificates enabled. The iOS simulator on the same Mac needs none of this. |
 
-OMP compatibility: 19.0 is the oldest release supported. The test suite in this repository runs against OMP 19.2.1
+OMP compatibility: 19.0 is the oldest release supported. The test suite in this repository runs against OMP 19.3.0
 ([what was run](integrations/omp-extension/README.md#probed-omp-builds)).
 
 ## Quick start
@@ -210,7 +219,7 @@ so that a question can be answered from either side; the terminal dialog is the 
 **Which OMP versions work?**
 OMP 19.0 or newer. In an older OMP the bridge stays off and says so in `bridge-<pid>.log`. From 19.0 on there is no
 version gate: the bridge checks the specific OMP APIs each feature needs when a session starts and reports any that
-are missing in the same log. The suite here runs against 19.2.1.
+are missing in the same log. The suite here runs against 19.3.0.
 
 **Can several phones pair with one Mac?**
 Yes. Each gets its own token and can be revoked separately.

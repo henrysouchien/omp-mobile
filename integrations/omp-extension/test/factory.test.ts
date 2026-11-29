@@ -48,8 +48,7 @@ interface FakeOmp {
 
 /**
  * Loads the bridge into a fake OMP 19.2.1 whose only host command is the extension command `/hello`. Every
- * command-lane surface is present (`api` patches them); the ask lane lacks the `@oh-my-pi/pi-tui` exports this
- * workspace does not serve, `registerTool` and `AskTool`.
+ * command-lane surface is present (`api` patches them); the ask lane lacks `registerTool` and `AskTool`.
  */
 function loadBridge(pi: Partial<OmpExtensionApi["pi"]> = {}, apiPatch: Partial<OmpExtensionApi> = {}): FakeOmp {
   const prompts: string[] = [];

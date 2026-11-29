@@ -9,7 +9,7 @@ type PageEvent = {
   inputType?: string;
   cancelable?: boolean;
   data?: string;
-  clipboardData?: { getData(type: string): string };
+  clipboardData?: { getData(type: string): string; setData?(type: string, data: string): void };
   dataTransfer?: { getData(type: string): string };
   key?: string;
   ctrlKey?: boolean;
@@ -85,9 +85,15 @@ function inputPage() {
   }
 
   const fields: Field[] = [];
-  const document: { activeElement: Field | null; createElement(): Field } = {
+  const documentListeners: Listener[] = [];
+  const document: {
+    activeElement: Field | null;
+    createElement(): Field;
+    addEventListener(type: string, callback: Listener["callback"]): void;
+  } = {
     activeElement: null,
     createElement: makeField,
+    addEventListener(type, callback) { documentListeners.push({ type, callback, capture: false }); },
   };
   /** A text field as far as the page uses one; focus() moves the document's focus and fires blur then focus. */
   function makeField(): Field {
@@ -104,7 +110,10 @@ function inputPage() {
       setAttribute(name, value) { attributes.set(name, value); },
       getAttribute(name) { return attributes.get(name) ?? null; },
       removeAttribute(name) { attributes.delete(name); },
-      setSelectionRange() {},
+      setSelectionRange(start, end) {
+        field.selectionStart = start;
+        field.selectionEnd = end;
+      },
       addEventListener(type, callback, capture = false) { field.listeners.push({ type, callback, capture }); },
       focus() {
         const previous = document.activeElement;
@@ -172,6 +181,11 @@ function inputPage() {
     if (field && selectionEnd !== undefined) field.selectionEnd = selectionEnd;
     return fire(type, target, { inputType, ...init });
   }
+  /** WebKit's selectionchange, which it fires at the document in a task of its own after a selection changes. */
+  function selectionChange() {
+    const fired = event(document);
+    for (const listener of documentListeners) if (listener.type === "selectionchange") listener.callback(fired);
+  }
   return {
     /** The field the keyboard types into now: xterm's textarea, or the password field in private input. */
     get field() { return api.field(); },
@@ -183,6 +197,7 @@ function inputPage() {
     pasted,
     xtermEvents,
     dispatch,
+    selectionChange,
     setPrivate: api.setPrivateInput,
     setCtrl: api.setCtrlInput,
     controlKey: api.sealInput,
@@ -614,5 +629,59 @@ describe("a key the keyboard did not type (a control key, an arrow)", () => {
     expect(page.field.value).toBe(sentinel);
     page.dispatch("input", sentinel + "teh");
     expect(page.sent).toEqual(["abcdef", "teh"]);
+  });
+});
+
+describe("a selection in the hidden field (the edit menu's Select All)", () => {
+  for (const privateInput of [false, true]) {
+    test(`collapses to the end, so a latched Ctrl and the next key send that key alone (private=${privateInput})`, () => {
+      const page = inputPage();
+      page.setPrivate(privateInput);
+      page.dispatch("input", sentinel + "CHIP_OWN");
+      page.controlKey();
+      page.setCtrl(true);
+      const all = page.field.value;
+      page.field.selectionStart = 0;
+      page.field.selectionEnd = all.length;
+      page.selectionChange();
+      expect(page.field.selectionStart).toBe(all.length);
+      expect(page.field.selectionEnd).toBe(all.length);
+      // WebKit inserts each key at the caret, now at the end.
+      page.dispatch("input", all + "u");
+      page.dispatch("input", page.field.value + "x");
+      expect(page.sent).toEqual(["CHIP_OWN", "u", "x"]);
+      expect(page.ctrlSent).toEqual(["u"]);
+    });
+  }
+
+  test("marked text being composed keeps the keyboard's selection", () => {
+    const page = inputPage();
+    page.dispatch("compositionstart");
+    page.dispatch("input", sentinel + "nihao", "insertCompositionText", page.field, { selectionStart: 1, selectionEnd: 3 });
+    page.selectionChange();
+    expect(page.field.selectionStart).toBe(1);
+    expect(page.field.selectionEnd).toBe(3);
+  });
+
+  for (const type of ["copy", "cut"]) {
+    test(`${type} puts its text on the pasteboard without the invisible prefix and edits nothing`, () => {
+      const page = inputPage();
+      page.dispatch("input", sentinel + "CHIP_OWN");
+      const copied: string[] = [];
+      const clipboardData = { getData: () => "", setData: (kind: string, data: string) => { copied.push(kind, data); } };
+      const event = page.dispatch(type, undefined, undefined, page.field, { clipboardData, selectionStart: 0, selectionEnd: 9 });
+      expect(event.prevented).toBe(true);
+      expect(copied).toEqual(["text/plain", "CHIP_OWN"]);
+      expect(page.field.value).toBe(sentinel + "CHIP_OWN");
+      expect(page.sent).toEqual(["CHIP_OWN"]);
+    });
+  }
+
+  test("a copy with nothing selected in the field is left to xterm, which copies the terminal's selection", () => {
+    const page = inputPage();
+    page.dispatch("input", sentinel + "CHIP_OWN");
+    const event = page.dispatch("copy", undefined, undefined, page.field, { selectionStart: 9, selectionEnd: 9 });
+    expect(event.prevented).toBe(false);
+    expect(event.stopped).toBe(false);
   });
 });

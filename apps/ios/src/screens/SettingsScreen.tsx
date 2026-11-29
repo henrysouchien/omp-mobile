@@ -73,14 +73,18 @@ export function SettingsScreen({ navigation }: ScreenProps<"Settings">) {
     >
       <SectionLabel title="Companion" />
       <GroupedCard>
-        <GroupedRow title="Status" trailing={<StatusPill label={badge.label} tone={badge.tone} size="compact" />} />
+        <GroupedRow
+          title="Status"
+          trailing={<StatusPill label={badge.label} tone={badge.tone} size="compact" />}
+          trailingLabel={badge.label}
+        />
         <GroupedRow title="URL" value={environment?.baseUrl ?? "—"} mono />
         <GroupedRow title="Device ID" value={environment?.deviceId ?? "—"} mono />
       </GroupedCard>
 
       <SectionLabel title="Providers" />
       <GroupedCard>
-        <GroupedRow title="Usage" detail="Remaining account capacity and reset times" value="›" onPress={() => navigation.navigate("Usage")} />
+        <GroupedRow title="Usage" detail="Remaining account capacity and reset times" disclosure onPress={() => navigation.navigate("Usage")} />
       </GroupedCard>
 
       <SectionLabel title="Access" />

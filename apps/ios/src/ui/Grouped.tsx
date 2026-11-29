@@ -35,6 +35,10 @@ export interface GroupedRowProps {
   /** Trailing value text (muted) or a custom node. */
   readonly value?: string;
   readonly trailing?: ReactNode;
+  /** What `trailing` shows, read after the title as a value is. */
+  readonly trailingLabel?: string;
+  /** Shows a decorative disclosure chevron that the screen reader skips. */
+  readonly disclosure?: boolean;
   readonly detail?: string;
   readonly mono?: boolean;
   readonly destructive?: boolean;
@@ -42,12 +46,12 @@ export interface GroupedRowProps {
 }
 
 /** One row inside a GroupedCard. */
-export function GroupedRow({ title, value, trailing, detail, mono = false, destructive = false, onPress }: GroupedRowProps) {
+export function GroupedRow({ title, value, trailing, trailingLabel, disclosure = false, detail, mono = false, destructive = false, onPress }: GroupedRowProps) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : "text"}
-      accessibilityLabel={[title, value, detail].filter(Boolean).join(", ")}
+      accessibilityLabel={[title, value ?? trailingLabel, detail].filter(Boolean).join(", ")}
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [
@@ -77,6 +81,11 @@ export function GroupedRow({ title, value, trailing, detail, mono = false, destr
         </AppText>
       ) : null}
       {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+      {disclosure ? (
+        <AppText variant="footnote" tone="muted" numberOfLines={1} style={styles.value}>
+          ›
+        </AppText>
+      ) : null}
     </Pressable>
   );
 }

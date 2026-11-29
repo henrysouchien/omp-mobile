@@ -281,6 +281,21 @@ export function hostTitle(host: OmpHostSummary, observation?: ObservationState):
   return sessionName(host, observation) ?? lastUserPrompt(host, observation) ?? basename(host.cwd);
 }
 
+const SPOKEN_TITLE_MAX = 120;
+
+/**
+ * A session title as given to the screen reader: titles can be whole prompts thousands of characters long, which
+ * line limits hide on screen but VoiceOver would read in full. Cuts at the last word break within the limit (or
+ * mid-word when the first word alone is longer) and ends with an ellipsis.
+ */
+export function spokenTitle(title: string): string {
+  if (title.length <= SPOKEN_TITLE_MAX) return title;
+  const head = title.slice(0, SPOKEN_TITLE_MAX + 1);
+  const wordEnd = head.search(/\s+\S*$/);
+  const cut = wordEnd > 0 ? head.slice(0, wordEnd) : head.slice(0, SPOKEN_TITLE_MAX);
+  return `${cut.trimEnd()}…`;
+}
+
 /** `/Users/me/code/labs/app` → `~/code/labs/app` (the phone does not know `$HOME`; macOS homes only). */
 export function shortenPath(path: string): string {
   return path.replace(/^\/Users\/[^/]+(?=\/|$)/, "~").replace(/\/+$/, "") || "/";

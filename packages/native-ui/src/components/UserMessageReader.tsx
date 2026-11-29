@@ -5,7 +5,7 @@ import { useTheme } from "../ThemeProvider";
 import { AppText } from "./AppText";
 import { copyToClipboard } from "./CodeBlock";
 import { SelectableText } from "./SelectableText";
-import { userMessageChunks } from "./userMessageText";
+import { userMessageChunkDisplay, userMessageChunks } from "./userMessageText";
 
 /** Mounted only while open: full text never enters the feed's native text layout. */
 export function UserMessageReader({ text, onClose }: { readonly text: string; readonly onClose: () => void }) {
@@ -45,7 +45,7 @@ export function UserMessageReader({ text, onClose }: { readonly text: string; re
           maxToRenderPerBatch={4}
           windowSize={5}
           contentContainerStyle={styles.content}
-          renderItem={({ item }) => <SelectableText style={{ color: theme.colors.text }}>{item}</SelectableText>}
+          renderItem={({ item }) => <SelectableText style={{ color: theme.colors.text }}>{userMessageChunkDisplay(item)}</SelectableText>}
         />
       </View>
     </Modal>

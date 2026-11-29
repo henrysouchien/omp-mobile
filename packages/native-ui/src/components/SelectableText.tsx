@@ -9,6 +9,10 @@ import { textStyleFor, type AppTextProps } from "./AppText";
  * user can copy any range. RN `<Text selectable>` is UILabel-like: it only copies the whole block.
  * Styled runs inside it must be `SelectableSpan`s (not RN `Text`). UITextView ignores `maxFontSizeMultiplier`,
  * so selectable prose scales with Dynamic Type uncapped; keep it in layouts that grow.
+ *
+ * Text with no line limit is laid out with `ellipsizeMode="clip"`, the mode React Native measures it in; the
+ * library's default, "tail", draws it in truncating mode. The patch to the library under `patches/` is what
+ * keeps the last line of a long block from being dropped (the native view's frame arrives a hair short).
  */
 export function SelectableText({
   variant = "body",
@@ -21,6 +25,7 @@ export function SelectableText({
   const theme = useTheme();
   return (
     <UITextView
+      ellipsizeMode={props.numberOfLines ? undefined : "clip"}
       {...props}
       selectable
       uiTextView

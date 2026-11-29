@@ -356,6 +356,9 @@ and queueing them until the page reports `ready`. The page sends to RN with `pos
     by `touchGesture.test.ts`). Dragging after the selection started extends it cell by cell, and the selection
     works even while tmux has the mouse. The same press on a blank cell (an empty prompt line) selects
     nothing and is left to WebKit, whose edit menu offers Paste; Paste goes through `term.paste()`, bracketed.
+    A selection that menu makes in the hidden field (Select, Select All) is collapsed to its end at once, so the
+    next key never replaces text the user cannot see, and Copy or Cut from it leaves out the field's invisible
+    leading U+200B.
     WebKit shows that menu only for a press inside the focused, non-transparent editable element, so
     xterm's textarea is 0.02 opaque, a touch that starts on a blank cell moves it under the finger, and with the
     keyboard down the press focuses it (raising the keyboard). WebKit ends a long press with a synthetic click,

@@ -1,0 +1,46 @@
+diff --git a/node_modules/@bsky.app/react-native-uitextview/.bun-tag-14b5db506fb4ee07 b/.bun-tag-14b5db506fb4ee07
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/node_modules/@bsky.app/react-native-uitextview/.bun-tag-56146af960887158 b/.bun-tag-56146af960887158
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/ios/RNUITextView.mm b/ios/RNUITextView.mm
+index 7dabee7a6713aa56d19b6cde4357e748a2ec2b64..75b42d6f968c7b7785e129c6b8b081a3de27fa19 100644
+--- a/ios/RNUITextView.mm
++++ b/ios/RNUITextView.mm
+@@ -222,16 +222,33 @@ - (void)prepareForRecycle
+   _textView.attributedText = nil;
+ }
+ 
++// A non-scrolling UITextView lays text out inside its own frame, and drops a
++// last line that does not fit. The frame's height reaches this view through
++// single-precision layout arithmetic and arrives up to a few thousandths of a
++// point short of the height the text was measured at (0.00004 to 0.0026 pt in
++// measurements), which was enough to hide the last line of some long texts.
++// One point of allowance is far above that error and far below any line
++// height, so it can never reveal a line that was not measured.
++static const CGFloat RNUITextViewHeightAllowance = 1;
++
++- (CGRect)textViewFrame
++{
++  CGRect frame = _view.frame;
++  frame.size.height += RNUITextViewHeightAllowance;
++  return frame;
++}
++
+ - (void)layoutSubviews
+ {
+   [super layoutSubviews];
+   // Keep the inner view in sync synchronously, like RCTParagraphComponentView.
+   // Deferring this to drawRect can leave UITextView at an intermediate width
+   // after a rotation because display invalidations may be coalesced.
+-  if (!CGRectEqualToRect(_textView.frame, _view.frame)) {
++  const CGRect frame = [self textViewFrame];
++  if (!CGRectEqualToRect(_textView.frame, frame)) {
+     const NSRange savedRange = _textView.selectedRange;
+     _suppressSelectionChange = YES;
+-    _textView.frame = _view.frame;
++    _textView.frame = frame;
+     if (savedRange.location != NSNotFound &&
+         NSMaxRange(savedRange) <= _textView.attributedText.length) {
+       _textView.selectedRange = savedRange;

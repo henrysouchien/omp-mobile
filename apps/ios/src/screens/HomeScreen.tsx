@@ -37,6 +37,7 @@ import {
   ownerLabel,
   mismatchText,
   sessionRecapText,
+  spokenTitle,
   subagentRun,
   TERMINAL_BRIDGE_TEXT,
 } from "../client/presentation";
@@ -428,7 +429,7 @@ export function HomeScreen({ navigation }: ScreenProps<"Home">) {
               dimmed={offline || !host.attached}
               divider={index < section.data.length - 1}
               onPress={host.attached ? () => navigation.navigate("Conversation", { hostGeneration: host.hostGeneration }) : undefined}
-              accessibilityLabel={[title, summary ? `Last recap, ${summary}` : undefined, subtitle, statusLabel ?? activityWord, recency, activityWord ? undefined : queuedText].filter(Boolean).join(", ")}
+              accessibilityLabel={[spokenTitle(title), summary ? `Last recap, ${summary}` : undefined, subtitle, statusLabel ?? activityWord, recency, activityWord ? undefined : queuedText].filter(Boolean).join(", ")}
             />
           );
         }

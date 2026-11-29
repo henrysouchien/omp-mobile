@@ -97,6 +97,7 @@ import {
   relativeTime,
   SEND_REPLY_TIMEOUT_MS,
   sessionName,
+  spokenTitle,
   subagentRun,
   subagentTranscriptRoot,
   workingVerb,
@@ -756,7 +757,7 @@ export function ConversationScreen({ navigation, route }: ScreenProps<"Conversat
         <Pressable
           accessible
           accessibilityRole="button"
-          accessibilityLabel={`${title}${subtitle ? `, ${subtitle}` : ""}`}
+          accessibilityLabel={`${spokenTitle(title)}${subtitle ? `, ${subtitle}` : ""}`}
           accessibilityHint="Shows the agents in this session"
           onPress={openAgents}
           style={({ pressed }) => [

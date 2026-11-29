@@ -73,11 +73,10 @@ unchanged private behaviour; the tests that drive a real OMP remain the behaviou
 | `omp.answer-ui` (`probeAskSurfaces`, `src/ask-tool.ts`) | `api.pi.AskTool` (constructible as `new AskTool({})`), `AskTool.label` / `.description` / `.loadMode`, `AskTool.parameters` with `html` as a string, `api.registerTool`, `api.getActiveTools`, `api.setActiveTools`, `session.extensionRunner.hasNativeTool`, `ctx.invokeTool` (the delegation context OMP builds for a re-registered built-in; probed where the session has a native `ask`) |
 | `omp.command` (`probeCommandSurfaces`, `src/omp-api.ts`) | `api.getCommands`, `api.setSessionName`, `api.setThinkingLevel`, `api.setServiceTier`, `api.setModel`, `session.extensionRunner.createCommandContext`, `ctx.models.list`, `ctx.models.resolve`, `ctx.compact(options)` (takes the argument that carries `{ onComplete, onError }`) |
 
-OMP's own ask renderer is not a required surface. OMP ≤ 19.1 exports it (`@oh-my-pi/pi-tui/tools` `toolRenderers.ask`
-and `@oh-my-pi/pi-tui/render` `markFramedBlockComponent`) and the override uses it, so the transcript card for a
-question is the native one. OMP 19.2 rewrote `pi-tui` and exports neither: the override then registers no render
-hooks and OMP draws its generic tool card for `ask` calls. The dialog the user answers in the terminal is the native
-tool's on every version.
+OMP's own ask renderer is not a surface the bridge uses: the override registers no render hooks and OMP draws its
+generic tool card for `ask` calls. The dialog the user answers in the terminal is the native tool's. The bridge
+imports nothing from `@oh-my-pi/pi-tui`: OMP 19.3 refuses to load an extension that imports its removed
+subpaths (`/tools`, `/render`), even behind a `catch`, and the whole bridge then stays off.
 
 Only presence and shape are observable without driving OMP: whether `ctx.compact` calls its receipt callbacks shows
 only when it compacts (an OMP that never calls them answers `unknown`/`no-receipt`, never a false `admitted`), and
@@ -89,6 +88,7 @@ QA history, not a gate: the builds the lanes were run against end to end. Builds
 
 | OMP | Date | Evidence |
 | --- | --- | --- |
+| 19.3.0 | 2026-11-28 | The workspace suites run against it, including the launches of a real OMP in tmux and this package's `test/integration.test.ts`. A bridge that imports the removed `@oh-my-pi/pi-tui` subpaths does not load in this build. |
 | 19.2.1 | 2026-11-27 | The workspace suites run against it, including the launches of a real OMP in tmux (`apps/companion/test/launch.test.ts`) and this package's `test/integration.test.ts`. In daily use with several live sessions and a physical phone. |
 
 ## Build

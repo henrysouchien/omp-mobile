@@ -5,9 +5,7 @@
  */
 import { expect, test } from "bun:test";
 import type { PendingAnswer } from "@omp-mobile/contracts";
-import { createAskOverride, probeAskSurfaces, type AskRenderer } from "../src/ask-tool";
-
-const renderer: AskRenderer = { renderCall: () => ({}), renderResult: () => ({}) };
+import { createAskOverride, probeAskSurfaces } from "../src/ask-tool";
 
 /** The native ask's parameters as OMP sends them since 19.0: one HTML `<form>`. */
 const ASK_PARAMETERS = {
@@ -78,14 +76,10 @@ function harness(options: { kind?: string; hasUI?: boolean; hasNativeTool?: bool
       setActiveCalls.push(names);
     },
   };
-  const override = createAskOverride(
-    api,
-    {
-      onPending: (id) => events.push(`pending:${id}`),
-      onSettled: (id) => events.push(`settled:${id}`),
-    },
-    { renderer },
-  );
+  const override = createAskOverride(api, {
+    onPending: (id) => events.push(`pending:${id}`),
+    onSettled: (id) => events.push(`settled:${id}`),
+  });
   const ctx = {
     hasUI: options.hasUI ?? true,
     agent: { kind: options.kind ?? "main", id: "Main" },
@@ -315,14 +309,10 @@ test("an OMP without AskTool, or whose ask does not take an HTML form, gets no o
   }
 });
 
-test("the override carries render hooks only where the host OMP exports its ask renderer", () => {
+test("the override registers no render hooks, so OMP draws its own card", () => {
   const events = { onPending: () => {}, onSettled: () => {} };
-  const api = { pi: { AskTool: FakeAskTool } };
-  // This workspace serves no `@oh-my-pi/pi-tui` renderer, like OMP 19.2+: OMP then draws its generic tool card.
-  const plain = createAskOverride(api, events).definition as Record<string, unknown>;
+  const plain = createAskOverride({ pi: { AskTool: FakeAskTool } }, events).definition as Record<string, unknown>;
   expect(["renderCall" in plain, "renderResult" in plain, typeof plain.execute]).toEqual([false, false, "function"]);
-  const drawn = createAskOverride(api, events, { renderer }).definition as Record<string, unknown>;
-  expect([typeof drawn.renderCall, typeof drawn.renderResult]).toEqual(["function", "function"]);
 });
 
 test("the ask self-check names each missing surface; a complete OMP has none", () => {

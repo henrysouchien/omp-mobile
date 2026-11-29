@@ -68,6 +68,11 @@ export const DEFAULT_PRIMARY_TERMINAL_KEY_CODES: readonly TerminalKeyCode[] = [
 const FADE_WIDTH = 18;
 const SCROLL_EPSILON = 4;
 
+interface KeyFrame {
+  readonly x: number;
+  readonly width: number;
+}
+
 export interface KeyRowProps {
   readonly onKey: (code: TerminalKeyCode) => void;
   readonly keys?: readonly TerminalKeySpec[];
@@ -115,9 +120,20 @@ export function KeyRow({
   const visible = isExpanded || !hasSecondary ? keys : primary;
 
   const [metrics, setMetrics] = useState({ contentWidth: 0, offsetX: 0, viewportWidth: 0 });
+  // Content-space frames of keys drawn by `renderKey`. iOS ignores taps on a system control (the paste
+  // button) that another view covers, so a fade is not drawn while it would lie over one of them.
+  const [nativeKeyFrames, setNativeKeyFrames] = useState<Partial<Record<TerminalKeyCode, KeyFrame>>>({});
+  const coversNativeKey = (start: number, end: number) =>
+    visible.some((key) => {
+      const frame = nativeKeyFrames[key.code];
+      return frame !== undefined && frame.x < end && frame.x + frame.width > start;
+    });
   const maxOffset = Math.max(0, metrics.contentWidth - metrics.viewportWidth);
-  const showLeftFade = metrics.offsetX > SCROLL_EPSILON;
-  const showRightFade = metrics.offsetX < maxOffset - SCROLL_EPSILON;
+  const viewportEnd = metrics.offsetX + metrics.viewportWidth;
+  const showLeftFade =
+    metrics.offsetX > SCROLL_EPSILON && !coversNativeKey(metrics.offsetX, metrics.offsetX + FADE_WIDTH);
+  const showRightFade =
+    metrics.offsetX < maxOffset - SCROLL_EPSILON && !coversNativeKey(viewportEnd - FADE_WIDTH, viewportEnd);
   const onLayout = (event: LayoutChangeEvent) => {
     const viewportWidth = event.nativeEvent.layout.width;
     setMetrics((current) =>
@@ -129,11 +145,20 @@ export function KeyRow({
       current.contentWidth === contentWidth ? current : { ...current, contentWidth },
     );
   };
+  // Also on drag and momentum end: throttled scroll events can drop the last offset, leaving a fade drawn
+  // over the chips at the position the row comes to rest.
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     setMetrics((current) =>
       Math.abs(current.offsetX - offsetX) < 1 ? current : { ...current, offsetX },
     );
+  };
+  const onNativeKeyLayout = (code: TerminalKeyCode, event: LayoutChangeEvent) => {
+    const { x, width } = event.nativeEvent.layout;
+    setNativeKeyFrames((current) => {
+      const frame = current[code];
+      return frame?.x === x && frame.width === width ? current : { ...current, [code]: { x, width } };
+    });
   };
 
   const toggleExpanded = () => {
@@ -210,10 +235,14 @@ export function KeyRow({
           onLayout={onLayout}
           onContentSizeChange={onContentSizeChange}
           onScroll={onScroll}
+          onScrollEndDrag={onScroll}
+          onMomentumScrollEnd={onScroll}
           scrollEventThrottle={16}
           style={styles.scroller}
           contentContainerStyle={{
-            paddingHorizontal: theme.layout.gutterPhone,
+            paddingLeft: theme.layout.gutterPhone,
+            // At least the fade's width, so the last chip at scroll end stays clear of it.
+            paddingRight: Math.max(theme.layout.gutterPhone, FADE_WIDTH),
             gap: theme.space[1],
             alignItems: "center",
           }}
@@ -222,7 +251,11 @@ export function KeyRow({
             const custom = renderKey?.(key);
             if (custom !== undefined) {
               return (
-                <View key={key.code} style={[styles.hit, { height: theme.layout.keyChipHit }]}>
+                <View
+                  key={key.code}
+                  onLayout={(event) => onNativeKeyLayout(key.code, event)}
+                  style={[styles.hit, { height: theme.layout.keyChipHit }]}
+                >
                   {custom}
                 </View>
               );
