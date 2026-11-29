@@ -6,8 +6,9 @@ with the OMP bridge inside it, plus a Homebrew formula that installs the right o
 Nothing here runs on a hosted service. This project uses no CI: the checks, the build and the upload are run by a
 maintainer on a Mac, with `scripts/release.ts`.
 
-**State:** one release, v0.1.0, cut with this procedure on an Apple Silicon Mac. The Intel binary has never been
-executed, and an upgrade from one release to the next has not happened yet.
+**State:** two releases, v0.1.0 and v0.1.1, cut with this procedure on an Apple Silicon Mac. The Intel binary has
+never been executed. `brew upgrade` from 0.1.0 to 0.1.1 was done once on that Mac: `ompm version` printed the new
+version and `ompm install-extension` wrote the new bridge; the running service was not restarted as part of it.
 
 ## Checks
 
