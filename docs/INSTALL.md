@@ -1,8 +1,8 @@
 # OMP Mobile: install
 
 How to run the companion on your Mac and use OMP (`omp`) from the iPhone app. The Mac side installs with Homebrew
-or runs from a checkout; the iPhone app is built from this repository. State lives in `$OMP_MOBILE_HOME` (default
-`~/.omp-mobile`).
+or runs from a checkout; the iPhone app comes from TestFlight or is built from this repository. State lives in
+`$OMP_MOBILE_HOME` (default `~/.omp-mobile`).
 
 **Before you start, know what you are installing:** a paired phone can type in a shell on your Mac and read files
 under your home directory. Read [What the phone may read](#what-the-phone-may-read) and
@@ -11,7 +11,8 @@ under your home directory. Read [What the phone may read](#what-the-phone-may-re
 ## 0. Prerequisites, and the two ways to get `ompm`
 
 On the Mac: macOS and OMP 19.0 or newer as `omp` on your `PATH`. For a physical phone:
-[Tailscale](https://tailscale.com) on the Mac and the phone, signed in to the same tailnet. To build the app: a
+[Tailscale](https://tailscale.com) on the Mac and the phone, signed in to the same tailnet, and Apple's
+[TestFlight](https://apps.apple.com/app/testflight/id899247664) app. To build the app yourself instead: a
 checkout of this repository, [Bun](https://bun.sh) 1.3.5 or newer, Xcode, CocoaPods and an Apple developer team.
 
 ### With Homebrew
@@ -124,7 +125,7 @@ Run it in the foreground only: the LaunchAgent label is shared, so `install-serv
 the second home replaces or removes your everyday service. Pairing the phone with it revokes the phone on the first
 companion (the app asks first). An OMP registers with the companion whose `OMP_MOBILE_HOME` it was started with.
 
-## 3. Build the app and pair the phone
+## 3. Get the app and pair the phone
 
 ### Simulator
 
@@ -141,7 +142,11 @@ xcrun simctl openurl booted "<the printed link>"
 The companion only listens on 127.0.0.1. Tailscale Serve publishes it to your tailnet, and only your tailnet, at
 `https://<mac>.<tailnet>.ts.net`.
 
-1. Build and install the app, with the phone connected by USB and unlocked:
+1. Install the app. With TestFlight installed on the phone, open
+   [testflight.apple.com/join/zGubPubf](https://testflight.apple.com/join/zGubPubf) on the phone and accept. A
+   beta build stops opening 90 days after it was uploaded; TestFlight offers the newer one.
+
+   Or build it yourself, with the phone connected by USB and unlocked:
 
    ```sh
    scripts/ios-device.sh <APPLE_TEAM_ID>
@@ -151,7 +156,8 @@ The companion only listens on 127.0.0.1. Tailscale Serve publishes it to your ta
    in (Settings → Accounts) with an Apple ID on that team, and the phone needs Developer Mode (Settings → Privacy &
    Security). A free personal team works; its builds stop opening after 7 days. Do not run this while
    `scripts/ios-build.sh` is running, or the other way round: both regenerate `apps/ios/ios`. More detail is in
-   [apps/ios/README.md](../apps/ios/README.md).
+   [apps/ios/README.md](../apps/ios/README.md). Your own build and the TestFlight one are the same app to iOS:
+   installing one replaces the other.
 
 2. Publish the companion and pair:
 
@@ -301,9 +307,9 @@ the file it just installed, with its state; restart each one once it is idle.
 1. `git pull`, then `bun install`.
 2. `bun run --cwd integrations/omp-extension build && ompm install-extension --yes` (add `--target` as in section
    1 for another agent directory).
-3. Install the new app build on the phone (`scripts/ios-device.sh`, section 3). **Do this before step 4**: the app
-   reads the companion's messages strictly, so a companion that sends a field the app does not know yet breaks the
-   older app.
+3. Install the new app build on the phone: update it in TestFlight, or `scripts/ios-device.sh` (section 3) for
+   your own build. **Do this before step 4**: the app reads the companion's messages strictly, so a companion
+   that sends a field the app does not know yet breaks the older app.
 4. Restart the companion: for the LaunchAgent, `ompm install-service --sha "$(git rev-parse HEAD)"`; otherwise stop
    and start `ompm serve`. OMP sessions and tmux keep running, and the phone reconnects within a few seconds.
 5. Restart an OMP only when you want it on the new bridge.
@@ -322,8 +328,8 @@ To see which bridge an OMP runs: `companion.log` shows `host.connected` with `br
 
 ### Homebrew: upgrade, go back, remove
 
-There has been one release so far, so upgrading from one release to the next has not been exercised yet. The steps
-follow from how the pieces work:
+Upgrading from 0.1.0 to 0.1.1 was done once, on one Mac, through steps 2 and 3; step 4 and going back have not
+been exercised. The steps follow from how the pieces work:
 
 1. Update the app on the phone first, as in Upgrading step 3.
 2. `brew upgrade omp-mobile`, then `ompm version`.

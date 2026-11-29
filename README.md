@@ -6,8 +6,9 @@ prompts, answer its questions and open a real terminal on your Mac. Everything s
 > **Unofficial.** OMP is [oh-my-pi](https://github.com/can1357/oh-my-pi). This is a community client for it and is
 > not affiliated with or endorsed by its authors.
 
-**Status: early.** The Mac side installs with Homebrew. The iPhone app has no App Store or TestFlight build yet:
-you build it with Xcode from this repository. Read [Limitations](#limitations) first.
+**Status: early.** The Mac side installs with Homebrew. The iPhone app is a TestFlight beta:
+[testflight.apple.com/join/zGubPubf](https://testflight.apple.com/join/zGubPubf). It is not on the App Store. Read
+[Limitations](#limitations) first.
 
 ```sh
 brew install henrysouchien/omp-mobile/omp-mobile   # the companion, as `ompm`; brings tmux
@@ -16,7 +17,7 @@ ompm install-service      # the companion, on 127.0.0.1 only, started at login
 ompm pair --qr            # a one-time code for the phone
 ```
 
-The full path, including the phone build, Tailscale and running everything from source instead, is in
+The full path, including Tailscale, building the app yourself and running everything from source instead, is in
 [docs/INSTALL.md](docs/INSTALL.md).
 
 <p>
@@ -110,8 +111,8 @@ How to report a vulnerability, and the model in more detail: [SECURITY.md](SECUR
 | On | You need |
 | --- | --- |
 | The Mac | macOS, [Homebrew](https://brew.sh), and OMP 19.0 or newer as `omp` on your `PATH`. From source instead of Homebrew: [Bun](https://bun.sh) 1.3.5 or newer and tmux 3.2 or newer. |
-| To build the app | A checkout of this repository, Bun, Xcode, CocoaPods, and an Apple developer team (a free personal team works; its builds expire after 7 days) |
-| The iPhone | iOS, with Developer Mode enabled for a build from Xcode |
+| The iPhone | iOS and Apple's [TestFlight](https://apps.apple.com/app/testflight/id899247664) app, for the beta build |
+| To build the app yourself instead | A checkout of this repository, Bun, Xcode, CocoaPods, and an Apple developer team (a free personal team works; its builds expire after 7 days); Developer Mode enabled on the phone |
 | Between them | [Tailscale](https://tailscale.com) on both, in the same tailnet, with MagicDNS and HTTPS certificates enabled. The iOS simulator on the same Mac needs none of this. |
 
 OMP compatibility: 19.0 is the oldest release supported. The test suite in this repository runs against OMP 19.3.0
@@ -173,8 +174,9 @@ OMP's bridge.
 
 ## Limitations
 
-- **The iPhone app is built from source.** No App Store or TestFlight build. You need Xcode and an Apple developer
-  team to put the app on a phone.
+- **The iPhone app is a TestFlight beta.** It is not on the App Store. Each beta build stops opening 90 days after
+  it was uploaded, so the app has to be updated in TestFlight from time to time. Building it yourself needs Xcode
+  and an Apple developer team.
 - **iPhone and macOS only.** No Android app, no iPad layout, and the service installer is launchd-only.
 - **No push notifications.** The app shows what needs input when you open it; it cannot wake you.
 - **Tool approvals stay in the terminal.** The phone shows that OMP is waiting but cannot approve or deny a tool

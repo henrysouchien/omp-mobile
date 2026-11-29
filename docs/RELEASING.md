@@ -62,7 +62,8 @@ bun scripts/brew-formula.ts --version <version> --base-url <where the two files 
   it again is how the bridge is upgraded; a running OMP keeps the bridge it started with until it is restarted.
 - `ompm install-service` runs the binary itself and takes no `--sha`. That flag builds from a checkout and stays
   for development.
-- The iPhone app is not part of a release. It is still built from source ([INSTALL.md](INSTALL.md)).
+- The iPhone app is not part of a release. It is a TestFlight build, uploaded separately, or built from source
+  ([INSTALL.md](INSTALL.md)).
 
 ## Signing
 

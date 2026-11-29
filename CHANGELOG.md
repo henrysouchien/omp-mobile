@@ -3,6 +3,9 @@
 This repository starts as a source snapshot of a project that was developed privately, so there is no public
 history before its first commit. Changes are listed here from that commit on, newest first.
 
+The iPhone app is distributed separately, as a TestFlight beta: https://testflight.apple.com/join/zGubPubf
+(open since 2026-11-29; the build there contains the app changes listed under 0.1.1).
+
 ## 0.1.1
 
 - **Bridge:** loads in OMP 19.3. The 0.1.0 bridge does not: OMP 19.3 refuses any extension that imports the
